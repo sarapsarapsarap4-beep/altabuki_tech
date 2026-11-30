@@ -1,58 +1,47 @@
-name: Build MyMart Android APK
+name: Build Baqshat Tech APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-    paths:
-      - 'mymart_app/**'
-      - '.github/workflows/build-apk.yml'
+    branches: [ main, master ]
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build Release APK
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
-      - name: Set up Flutter
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-          cache-dependency-path: mymart_app/pubspec.yaml
 
-      - name: Show Flutter version
-        run: flutter --version
+      - name: Generate Android wrapper and platform files
+        run: flutter create --platforms=android --org com.baqshat.tech --project-name baqshat_tech .
 
-      - name: Install Flutter dependencies
-        working-directory: mymart_app
+      - name: Install dependencies
         run: flutter pub get
 
-      - name: Check Dart source files
-        working-directory: mymart_app
-        run: flutter analyze --no-pub || true
+      - name: Analyze
+        run: flutter analyze
 
       - name: Build release APK
-        working-directory: mymart_app
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=API_BASE_URL=${{ vars.API_BASE_URL || 'https://example.invalid' }}
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MyMart-Android-APK
-          path: mymart_app/build/app/outputs/flutter-apk/app-release.apk
+          name: baqshat-tech-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          retention-days: 14
